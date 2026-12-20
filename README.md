@@ -17,7 +17,7 @@ Link langsung dengan filter:
 
 | File | Isi |
 |---|---|
-| `index.html` | Tabel interaktif. Tab **Formasi**: dropdown nama pendidikan (centang, bisa lebih dari satu, ada kotak cari), jenjang, instansi, event, jenis formasi, gaji, kebutuhan, pencarian teks; klik baris untuk persyaratan administrasi; unduh CSV hasil filter. Tab **Daftar Nama Pendidikan**: semua nama pendidikan beserta jumlah formasi, kebutuhan, dan instansi; klik untuk melihat formasinya. |
+| `index.html` | Tabel interaktif. Tab **Formasi**: dropdown nama pendidikan (centang, bisa lebih dari satu, ada kotak cari), jenjang, instansi, event, jenis formasi, gaji, kebutuhan, pencarian teks; filter per kolom di bawah judul tabel (koma = atau, spasi = dan); klik baris untuk persyaratan administrasi; unduh CSV hasil filter. Tab **Daftar Nama Pendidikan**: semua nama pendidikan beserta jumlah formasi, kebutuhan, dan instansi; klik untuk melihat formasinya. |
 | `formasi_cpns_2026_semua.xlsx` | Sheet "Daftar Nama Pendidikan" + sheet "Semua Formasi" (30.695 baris), AutoFilter aktif. |
 | `formasi_cpns_2026_psikologi_manajemen.xlsx` | Khusus S-1 Psikologi, S-1 Manajemen, S-2 Manajemen (1 sheet per jurusan). |
 | `daftar_nama_pendidikan.csv` | Daftar 4.467 nama pendidikan + jenjang, jumlah formasi, kebutuhan, instansi. |

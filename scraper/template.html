@@ -53,7 +53,11 @@
   table{border-collapse:collapse;width:100%}
   #ft{min-width:1100px}
   th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-  th{position:sticky;top:0;background:#f0f2f6;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);cursor:pointer;white-space:nowrap;user-select:none}
+  #ft thead{position:sticky;top:0;z-index:2}
+  tr.frow th{padding:6px 6px 8px;cursor:default;text-transform:none;letter-spacing:0}
+  tr.frow input{padding:5px 7px;font-size:12px;border-radius:6px;font-weight:400}
+  tr.frow input.on{border-color:var(--acc);background:var(--acc-soft)}
+  th{background:#f0f2f6;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);cursor:pointer;white-space:nowrap;user-select:none}
   th.sorted{color:var(--acc)}
   tr.main:hover td,#pt tbody tr:hover td{background:#fafbfd;cursor:pointer}
   td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -113,7 +117,7 @@
       <div><label>Kebutuhan minimal</label><input id="minjml" type="number" min="1" placeholder="mis. 2"></div>
     </div>
     <div class="bar">
-      <div id="count" class="muted"></div>
+      <div><div id="count" class="muted"></div><div class="muted" style="font-size:12px">Filter kolom ada di bawah judul tabel. Pisahkan dengan koma untuk "atau" (mis. <i>jakarta, bandung</i>); spasi berarti "dan".</div></div>
       <div><button class="btn" id="reset">Reset filter</button> <button class="btn" id="csv">Unduh CSV (hasil filter)</button></div>
     </div>
     <div class="tablewrap"><table id="ft">
@@ -125,6 +129,15 @@
         <th data-k="gmax">Estimasi Gaji</th>
         <th data-k="jumlah">Kebutuhan</th>
         <th data-k="nsyarat">Persyaratan</th>
+      </tr>
+      <tr class="frow">
+        <th><input data-c="lInst" placeholder="Filter instansi…"></th>
+        <th><input data-c="lJab" placeholder="Filter jabatan…"></th>
+        <th><input data-c="lPend" placeholder="Filter pendidikan…"></th>
+        <th><input data-c="lLok" placeholder="Filter lokasi…"></th>
+        <th><input data-c="gmax" type="number" step="500000" min="0" placeholder="Gaji maks ≥ Rp"></th>
+        <th><input data-c="jumlah" type="number" min="1" placeholder="≥"></th>
+        <th><input data-c="syarat" placeholder="Filter syarat…"></th>
       </tr></thead>
       <tbody id="tb"></tbody>
     </table></div>
@@ -166,6 +179,7 @@ R.forEach(r => {
   r.nsyarat = r.syarat.length;
   r.jjSet = new Set(r.pend.map(p => D.jenjang[p]));
   r.hay = (r.instansi + " " + r.jabatan + " " + r.lokasi).toLowerCase();
+  r.lInst = r.instansi.toLowerCase(); r.lJab = r.jabatan.toLowerCase(); r.lPend = r.pendTxt.toLowerCase(); r.lLok = r.lokasi.toLowerCase();
 });
 const PIDX = new Map(D.pend.map((p, i) => [p, i]));
 const JENJANG = [...new Set(D.jenjang)].sort();
@@ -228,14 +242,35 @@ function chips() {
 }
 
 // ---- tab Formasi ----
+// Filter per kolom: koma = atau, spasi = dan
+const SYL = D.syarat.map(x => x.toLowerCase());
+const CF = [...document.querySelectorAll("tr.frow input")];
+const terms = v => v.toLowerCase().split(",").map(a => a.trim().split(/\s+/).filter(Boolean)).filter(a => a.length);
+function colTests() {
+  const tests = [];
+  CF.forEach(inp => {
+    const c = inp.dataset.c, v = inp.value.trim();
+    inp.classList.toggle("on", !!v);
+    if (!v) return;
+    if (c === "gmax" || c === "jumlah") { const n = +v || 0; if (n) tests.push(r => r[c] >= n); return; }
+    const alts = terms(v);
+    if (!alts.length) return;
+    if (c === "syarat") {
+      const ok = alts.map(ws => new Set(SYL.map((t, i) => ws.every(w => t.includes(w)) ? i : -1).filter(i => i >= 0)));
+      tests.push(r => ok.some(set => r.syarat.some(i => set.has(i))));
+    } else tests.push(r => alts.some(ws => ws.every(w => r[c].includes(w))));
+  });
+  return tests;
+}
 function filtered() {
+  const ct = colTests();
   const q = $("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const jj = $("jenjang").value, inst = $("inst").value, ev = $("event").value, pg = $("pengadaan").value, jn = $("jenis").value;
   const g = +$("gaji").value || 0, mj = +$("minjml").value || 0, sel = st.sel;
   const out = R.filter(r =>
     (!sel.size || r.pend.some(p => sel.has(p))) && (!jj || r.jjSet.has(jj)) &&
     (!inst || r.instansi === inst) && (!ev || r.event === ev) && (!pg || r.pengadaan === pg) && (!jn || r.jenis === jn) &&
-    (!g || r.gmax >= g) && (!mj || r.jumlah >= mj) && q.every(w => r.hay.includes(w)));
+    (!g || r.gmax >= g) && (!mj || r.jumlah >= mj) && q.every(w => r.hay.includes(w)) && ct.every(t => t(r)));
   if (st.sort) {
     const k = st.sort;
     out.sort((a, b) => (typeof a[k] === "number" ? a[k] - b[k] : String(a[k]).localeCompare(String(b[k]))) * st.dir);
@@ -277,17 +312,19 @@ function render() {
   $("tb").querySelectorAll("tr.main").forEach(tr => tr.onclick = () => {
     const i = +tr.dataset.i; st.open.has(i) ? st.open.delete(i) : st.open.add(i); render();
   });
-  document.querySelectorAll("#ft th").forEach(th => th.classList.toggle("sorted", th.dataset.k === st.sort));
+  document.querySelectorAll("#ft th[data-k]").forEach(th => th.classList.toggle("sorted", th.dataset.k === st.sort));
   pager("pager", st.page, pages, p => { st.page = p; render(); });
 }
-document.querySelectorAll("#ft th").forEach(th => th.onclick = () => {
+document.querySelectorAll("#ft th[data-k]").forEach(th => th.onclick = () => {
   const k = th.dataset.k;
   if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = ["gmax", "jumlah", "nsyarat"].includes(k) ? -1 : 1; }
   render();
 });
 const FIDS = ["q", "jenjang", "inst", "event", "pengadaan", "jenis", "gaji", "minjml"];
 FIDS.forEach(id => $(id).addEventListener("input", () => { st.page = 0; render(); }));
-$("reset").onclick = () => { FIDS.forEach(id => $(id).value = ""); st.sel.clear(); st.sort = null; st.page = 0; st.open.clear(); chips(); render(); };
+let cfTimer;
+CF.forEach(inp => inp.addEventListener("input", () => { clearTimeout(cfTimer); cfTimer = setTimeout(() => { st.page = 0; render(); }, 150); }));
+$("reset").onclick = () => { FIDS.forEach(id => $(id).value = ""); CF.forEach(i => i.value = ""); st.sel.clear(); st.sort = null; st.page = 0; st.open.clear(); chips(); render(); };
 $("csv").onclick = () => {
   const head = ["Event","Instansi","Jenis Pengadaan","Jenis Formasi","Jabatan","Kualifikasi Pendidikan","Lokasi Penempatan","Persyaratan Administrasi","Gaji Min","Gaji Max","Kebutuhan","Usia Min","Usia Max"];
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
