@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formasi CASN 2026 — Psikologi & Manajemen</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2433;--muted:#6b7385;--line:#e3e6ec;--acc:#1f5fbf;--acc-soft:#e8f0fc;--ok:#1d7a4f}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:22px 28px 8px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px}
+  .wrap{padding:0 28px 40px}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+  .stat b{display:block;font-size:20px}
+  .stat span{color:var(--muted);font-size:12px}
+  .filters{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;align-items:end}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+  input,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:13px}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .chip small{font-weight:400;opacity:.8}
+  .bar{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;gap:10px;flex-wrap:wrap}
+  button.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 12px;cursor:pointer;font:inherit}
+  button.btn:hover{border-color:var(--acc);color:var(--acc)}
+  .tablewrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+  table{border-collapse:collapse;width:100%;min-width:1100px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{position:sticky;top:0;background:#f0f2f6;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);cursor:pointer;white-space:nowrap;user-select:none}
+  th.sorted{color:var(--acc)}
+  tr.main:hover td{background:#fafbfd;cursor:pointer}
+  td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--acc-soft);color:var(--acc);margin:1px 2px 1px 0;font-weight:600;white-space:nowrap}
+  .tag.j{background:#eef7f1;color:var(--ok)}
+  .tag.w{background:#fdf2e3;color:#9a5b00}
+  .pend{font-size:12px;color:var(--muted);max-width:340px}
+  .pend mark{background:#fff1a8;color:var(--ink);font-weight:600;padding:0 2px;border-radius:3px}
+  .lok{max-width:280px}
+  .lok small{color:var(--muted)}
+  tr.detail td{background:#fbfcfe;padding:14px 18px}
+  .detail h4{margin:0 0 6px;font-size:13px}
+  .detail ol{margin:0 0 12px;padding-left:20px}
+  .detail li{margin-bottom:5px}
+  .detail p{margin:0 0 12px;color:#394155}
+  .pager{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:10px}
+  .muted{color:var(--muted)}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Formasi CASN 2026 — S-1 Psikologi, S-1 Manajemen, S-2 Manajemen</h1>
+  <div class="sub">Sumber: sscasn.bkn.go.id/daftar-formasi (API portal BKN), diambil 20 Desember 2026. Klik baris untuk melihat persyaratan administrasi & uraian tugas.</div>
+</header>
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="filters">
+    <div class="chips" id="chips"></div>
+    <div><label>Cari (jabatan, instansi, lokasi)</label><input id="q" placeholder="mis. psikolog klinis, Jakarta, BKN"></div>
+    <div><label>Instansi</label><input id="inst" list="instList" placeholder="Semua instansi"><datalist id="instList"></datalist></div>
+    <div><label>Event</label><select id="event"></select></div>
+    <div><label>Jenis Pengadaan</label><select id="pengadaan"></select></div>
+    <div><label>Jenis Formasi</label><select id="jenis"></select></div>
+    <div><label>Gaji maksimal minimal (Rp)</label><input id="gaji" type="number" step="500000" placeholder="mis. 8000000"></div>
+    <div><label>Kebutuhan minimal</label><input id="minjml" type="number" min="1" placeholder="mis. 2"></div>
+    <div><label>Hanya formasi tanpa jurusan lain?</label><select id="only"><option value="">Tidak (semua)</option><option value="1">Ya, jurusan dicari saja</option></select></div>
+  </div>
+  <div class="bar">
+    <div id="count" class="muted"></div>
+    <div><button class="btn" id="reset">Reset filter</button> <button class="btn" id="csv">Unduh CSV (hasil filter)</button></div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr>
+      <th data-k="instansi">Instansi</th>
+      <th data-k="jabatan">Jabatan</th>
+      <th data-k="pendidikan">Kualifikasi Pendidikan</th>
+      <th data-k="lokasi">Lokasi Penempatan</th>
+      <th data-k="gmax">Estimasi Gaji</th>
+      <th data-k="jumlah">Kebutuhan</th>
+      <th data-k="syarat">Persyaratan</th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+  <div class="pager" id="pager"></div>
+</div>
+<script>
+const D = /*__DATA__*/null;
+const R = D.rows, S = D.syarat, T = D.targets;
+const $ = id => document.getElementById(id);
+const fmt = n => "Rp" + Number(n).toLocaleString("id-ID");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+R.forEach((r, i) => { r.i = i; r.hay = (r.instansi + " " + r.jabatan + " " + r.lokasi + " " + r.jobdesc).toLowerCase(); });
+
+const st = { on: new Set(T), sort: null, dir: 1, page: 0, open: new Set() };
+const PER = 50;
+
+function opts(sel, key, label) {
+  const vals = [...new Set(R.map(r => r[key]))].sort();
+  $(sel).innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option>${esc(v)}</option>`).join("");
+}
+opts("event", "event", "Semua event"); opts("pengadaan", "pengadaan", "Semua"); opts("jenis", "jenis", "Semua jenis");
+$("instList").innerHTML = [...new Set(R.map(r => r.instansi))].sort().map(v => `<option value="${esc(v)}">`).join("");
+
+function chips() {
+  $("chips").innerHTML = T.map(t => {
+    const n = R.filter(r => r.jurusan.includes(t)).length;
+    return `<button class="chip ${st.on.has(t) ? "on" : ""}" data-t="${t}">${t} <small>(${n})</small></button>`;
+  }).join("");
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    const t = b.dataset.t; st.on.has(t) ? st.on.delete(t) : st.on.add(t); st.page = 0; chips(); render();
+  });
+}
+
+function filtered() {
+  const q = $("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const inst = $("inst").value.trim().toLowerCase();
+  const ev = $("event").value, pg = $("pengadaan").value, jn = $("jenis").value;
+  const g = +$("gaji").value || 0, mj = +$("minjml").value || 0, only = $("only").value;
+  let out = R.filter(r =>
+    r.jurusan.some(t => st.on.has(t)) &&
+    (!ev || r.event === ev) && (!pg || r.pengadaan === pg) && (!jn || r.jenis === jn) &&
+    (!inst || r.instansi.toLowerCase().includes(inst)) &&
+    (!g || r.gmax >= g) && (!mj || r.jumlah >= mj) &&
+    (!only || r.pendidikan.split(" | ").every(p => T.includes(p))) &&
+    q.every(w => r.hay.includes(w)));
+  if (st.sort) {
+    const k = st.sort;
+    out.sort((a, b) => {
+      let x = a[k], y = b[k];
+      if (k === "syarat") { x = x.length; y = y.length; }
+      return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * st.dir;
+    });
+  }
+  return out;
+}
+
+function pend(s) {
+  return s.split(" | ").map(p => T.includes(p) ? `<mark>${esc(p)}</mark>` : esc(p)).join(" · ");
+}
+function lok(s) {
+  const p = s.split(" | ");
+  return `${esc(p[p.length - 1])}${p.length > 1 ? `<br><small>${esc(p.slice(0, -1).join(" › "))}</small>` : ""}`;
+}
+
+function render() {
+  const rows = filtered();
+  const totK = rows.reduce((a, r) => a + r.jumlah, 0);
+  const inst = new Set(rows.map(r => r.instansi)).size;
+  const gx = rows.length ? Math.max(...rows.map(r => r.gmax)) : 0;
+  $("stats").innerHTML = [
+    [rows.length.toLocaleString("id-ID"), "formasi (baris)"],
+    [totK.toLocaleString("id-ID"), "total kebutuhan"],
+    [inst.toLocaleString("id-ID"), "instansi"],
+    [gx ? fmt(gx) : "-", "estimasi gaji tertinggi"],
+  ].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+  const pages = Math.max(1, Math.ceil(rows.length / PER));
+  st.page = Math.min(st.page, pages - 1);
+  const slice = rows.slice(st.page * PER, st.page * PER + PER);
+  $("count").textContent = `Menampilkan ${rows.length ? st.page * PER + 1 : 0}–${st.page * PER + slice.length} dari ${rows.length.toLocaleString("id-ID")} formasi`;
+  $("tb").innerHTML = slice.length ? slice.map(r => {
+    const main = `<tr class="main" data-i="${r.i}">
+      <td><b>${esc(r.instansi)}</b><br>${r.jurusan.map(j => `<span class="tag j">${j}</span>`).join("")}<span class="tag">${esc(r.pengadaan)}</span>${r.jenis !== "UMUM" ? `<span class="tag w">${esc(r.jenis)}</span>` : ""}</td>
+      <td>${esc(r.jabatan)}<br><small class="muted">Usia ${r.umin ?? "?"}–${r.umax ?? "?"}${r.str ? " · butuh STR" : ""}</small></td>
+      <td class="pend">${pend(r.pendidikan)}</td>
+      <td class="lok">${lok(r.lokasi)}</td>
+      <td class="num">${fmt(r.gmin)}<br><small class="muted">s.d. ${fmt(r.gmax)}</small></td>
+      <td class="num"><b>${r.jumlah}</b></td>
+      <td><span class="muted">${r.syarat.length} dokumen ${st.open.has(r.i) ? "▲" : "▼"}</span></td></tr>`;
+    const det = st.open.has(r.i) ? `<tr class="detail"><td colspan="7">
+      <h4>Persyaratan Administrasi</h4><ol>${r.syarat.map(s => `<li>${esc(S[s])}</li>`).join("")}</ol>
+      ${r.jobdesc ? `<h4>Uraian Tugas</h4><p>${esc(r.jobdesc)}</p>` : ""}
+      <h4>Lokasi lengkap</h4><p>${esc(r.lokasi)}</p>
+      <h4>Event</h4><p>${esc(r.event)}</p></td></tr>` : "";
+    return main + det;
+  }).join("") : `<tr><td colspan="7" class="empty">Tidak ada formasi yang cocok dengan filter.</td></tr>`;
+  document.querySelectorAll("tr.main").forEach(tr => tr.onclick = () => {
+    const i = +tr.dataset.i; st.open.has(i) ? st.open.delete(i) : st.open.add(i); render();
+  });
+  document.querySelectorAll("th").forEach(th => th.classList.toggle("sorted", th.dataset.k === st.sort));
+  let p = `<button class="btn" ${st.page ? "" : "disabled"} data-p="${st.page - 1}">‹ Sebelumnya</button> <span class="muted">Hal ${st.page + 1} / ${pages}</span> <button class="btn" ${st.page < pages - 1 ? "" : "disabled"} data-p="${st.page + 1}">Berikutnya ›</button>`;
+  $("pager").innerHTML = p;
+  document.querySelectorAll("#pager button").forEach(b => b.onclick = () => { st.page = +b.dataset.p; render(); window.scrollTo({ top: 0 }); });
+}
+
+document.querySelectorAll("th").forEach(th => th.onclick = () => {
+  const k = th.dataset.k;
+  if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = (k === "gmax" || k === "jumlah") ? -1 : 1; }
+  render();
+});
+["q", "inst", "event", "pengadaan", "jenis", "gaji", "minjml", "only"].forEach(id => $(id).addEventListener("input", () => { st.page = 0; render(); }));
+$("reset").onclick = () => {
+  ["q", "inst", "event", "pengadaan", "jenis", "gaji", "minjml", "only"].forEach(id => $(id).value = "");
+  st.on = new Set(T); st.sort = null; st.page = 0; st.open.clear(); chips(); render();
+};
+$("csv").onclick = () => {
+  const head = ["Jurusan Dicari","Event","Instansi","Jenis Pengadaan","Jenis Formasi","Jabatan","Kualifikasi Pendidikan","Lokasi Penempatan","Persyaratan Administrasi","Gaji Min","Gaji Max","Kebutuhan"];
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+  const lines = [head.map(q).join(",")].concat(filtered().map(r => [r.jurusan.join(", "), r.event, r.instansi, r.pengadaan, r.jenis, r.jabatan, r.pendidikan, r.lokasi, r.syarat.map((s, i) => `${i + 1}. ${S[s]}`).join("\n"), r.gmin, r.gmax, r.jumlah].map(q).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" }));
+  a.download = "formasi_filter.csv"; a.click();
+};
+chips(); render();
+</script>
+</body>
+</html>
