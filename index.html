@@ -23,8 +23,24 @@
   .full{grid-column:1/-1}
   label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
   input,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
-  .pendbox{display:flex;gap:8px}
-  .pendbox input{flex:1}
+  .pendrow{display:flex;gap:10px;flex-wrap:wrap}
+  .pendrow > div:first-child{width:210px}
+  .pendrow > div:last-child{flex:1;min-width:260px}
+  .dd{position:relative}
+  .ddbtn{width:100%;text-align:left;padding:7px 30px 7px 9px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff;cursor:pointer;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ddbtn::after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .ddbtn.on{border-color:var(--acc)}
+  .ddpanel{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px rgba(20,30,50,.15);display:flex;flex-direction:column;max-height:420px}
+  .ddpanel input{border:0;border-bottom:1px solid var(--line);border-radius:9px 9px 0 0;padding:10px 12px}
+  .ddpanel input:focus{outline:none}
+  .ddlist{overflow:auto;flex:1;padding:4px 0}
+  .ddlist label{display:flex;gap:8px;align-items:center;padding:6px 12px;margin:0;font-size:13px;color:var(--ink);cursor:pointer}
+  .ddlist label:hover{background:var(--acc-soft)}
+  .ddlist label input{width:auto;margin:0}
+  .ddlist label span{flex:1}
+  .ddlist small{color:var(--muted);white-space:nowrap}
+  .ddlist .sep{border-top:1px solid var(--line);margin:4px 0}
+  .ddfoot{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
   .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
   .chip{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:999px;padding:4px 6px 4px 11px;font-weight:600;font-size:12px;display:inline-flex;gap:6px;align-items:center}
   .chip button{border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:999px;width:18px;height:18px;cursor:pointer;line-height:1;padding:0}
@@ -73,12 +89,21 @@
     <div class="stats" id="stats"></div>
     <div class="filters">
       <div class="full">
-        <label>Nama Pendidikan (ketik lalu pilih, bisa lebih dari satu)</label>
-        <div class="pendbox"><input id="pendIn" list="pendList" placeholder="mis. S-1 PSIKOLOGI"><button class="btn" id="pendAdd">Tambah</button></div>
-        <datalist id="pendList"></datalist>
+        <div class="pendrow">
+          <div><label>Jenjang</label><select id="jenjang"></select></div>
+          <div><label>Nama Pendidikan (bisa pilih lebih dari satu)</label>
+            <div class="dd" id="dd">
+              <button type="button" class="ddbtn" id="ddBtn">Semua nama pendidikan</button>
+              <div class="ddpanel" id="ddPanel" hidden>
+                <input id="ddQ" placeholder="Cari di daftar, mis. psikologi" autocomplete="off">
+                <div class="ddlist" id="ddList"></div>
+                <div class="ddfoot"><span id="ddInfo"></span><span><button type="button" class="btn" id="ddClear">Kosongkan</button> <button type="button" class="btn" id="ddDone">Selesai</button></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="chips" id="chips"></div>
       </div>
-      <div><label>Jenjang</label><select id="jenjang"></select></div>
       <div><label>Cari (jabatan, instansi, lokasi)</label><input id="q" placeholder="mis. analis, Jakarta"></div>
       <div><label>Instansi</label><select id="inst"></select></div>
       <div><label>Event</label><select id="event"></select></div>
@@ -157,15 +182,40 @@ function fill(sel, vals, label) { $(sel).innerHTML = `<option value="">${label}<
 fill("jenjang", JENJANG, "Semua jenjang"); fill("pj", JENJANG, "Semua jenjang");
 fill("inst", [...D.instansi].sort(), "Semua instansi"); fill("event", D.event, "Semua event");
 fill("pengadaan", D.pengadaan, "Semua"); fill("jenis", D.jenis, "Semua jenis");
-$("pendList").innerHTML = PR.map(x => `<option value="${esc(x.nama)}">${x.formasi} formasi</option>`).join("");
 
-// ---- pilihan nama pendidikan ----
-function addPend(name) {
-  const i = PIDX.get(name.trim().toUpperCase()) ?? PIDX.get(name.trim());
-  if (i === undefined) return false;
-  st.sel.add(i); $("pendIn").value = ""; st.page = 0; chips(); render(); return true;
+// ---- dropdown nama pendidikan ----
+const PSORT = PR.filter(x => x.nama).sort((a, b) => a.nama.localeCompare(b.nama));
+function ddList() {
+  const q = $("ddQ").value.trim().toLowerCase().split(/\s+/).filter(Boolean), jj = $("jenjang").value;
+  const ok = x => (!jj || x.jenjang === jj) && q.every(w => x.nama.toLowerCase().includes(w));
+  const item = x => `<label><input type="checkbox" data-i="${x.i}" ${st.sel.has(x.i) ? "checked" : ""}><span>${esc(x.nama)}</span><small>${num(x.formasi)} formasi</small></label>`;
+  const chosen = PSORT.filter(x => st.sel.has(x.i));
+  const rest = PSORT.filter(x => !st.sel.has(x.i) && ok(x));
+  $("ddList").innerHTML = chosen.map(item).join("") + (chosen.length && rest.length ? `<div class="sep"></div>` : "") +
+    (rest.map(item).join("") || (chosen.length ? "" : `<div class="muted" style="padding:10px 12px">Tidak ditemukan.</div>`));
+  $("ddInfo").textContent = `${num(rest.length)} nama${jj ? " (" + jj + ")" : ""} · ${st.sel.size} dipilih`;
+  $("ddList").querySelectorAll("input").forEach(c => c.onchange = () => {
+    const i = +c.dataset.i; c.checked ? st.sel.add(i) : st.sel.delete(i); st.page = 0; chips(); render(); $("ddInfo").textContent = `${num(rest.length)} nama${jj ? " (" + jj + ")" : ""} · ${st.sel.size} dipilih`;
+  });
 }
+function ddLabel() {
+  const n = st.sel.size;
+  $("ddBtn").textContent = !n ? "Semua nama pendidikan" : n === 1 ? D.pend[[...st.sel][0]] : `${n} nama pendidikan dipilih`;
+  $("ddBtn").classList.toggle("on", n > 0);
+}
+function ddOpen(open) {
+  $("ddPanel").hidden = !open;
+  if (open) { ddList(); $("ddQ").focus(); } else chips();
+}
+$("ddBtn").onclick = () => ddOpen($("ddPanel").hidden);
+$("ddDone").onclick = () => ddOpen(false);
+$("ddClear").onclick = () => { st.sel.clear(); st.page = 0; chips(); render(); ddList(); };
+$("ddQ").addEventListener("input", ddList);
+document.addEventListener("click", e => { if (!$("ddPanel").hidden && !$("dd").contains(e.target)) ddOpen(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("ddPanel").hidden) ddOpen(false); });
+$("jenjang").addEventListener("input", () => { if (!$("ddPanel").hidden) ddList(); });
 function chips() {
+  ddLabel();
   const sel = [...st.sel].map(i => `<span class="chip">${esc(D.pend[i])} (${PR[i].formasi})<button data-i="${i}" title="Hapus">×</button></span>`).join("");
   const presets = st.sel.size ? "" : `<span class="muted" style="font-size:12px">Belum ada filter pendidikan (semua ditampilkan). Contoh:</span>` +
     [["Psikologi + Manajemen", D.fokus], ["S-1 PSIKOLOGI", ["S-1 PSIKOLOGI"]], ["S-1 MANAJEMEN", ["S-1 MANAJEMEN"]], ["S-2 MANAJEMEN", ["S-2 MANAJEMEN"]]]
@@ -176,9 +226,6 @@ function chips() {
   if ($("clr")) $("clr").onclick = () => { st.sel.clear(); st.page = 0; chips(); render(); };
   try { history.replaceState(null, "", st.sel.size ? "#pend=" + [...st.sel].map(i => encodeURIComponent(D.pend[i])).join("|") : location.pathname + location.search); } catch (e) { /* mis. dibuka dari file lokal */ }
 }
-$("pendAdd").onclick = () => addPend($("pendIn").value);
-$("pendIn").addEventListener("keydown", e => { if (e.key === "Enter") addPend($("pendIn").value); });
-$("pendIn").addEventListener("change", e => { if (PIDX.has(e.target.value)) addPend(e.target.value); });
 
 // ---- tab Formasi ----
 function filtered() {
