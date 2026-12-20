@@ -46,8 +46,7 @@
   .tag.g{background:#eef0f4;color:var(--muted)}
   .pend{font-size:12px;color:var(--muted);max-width:340px}
   .pend mark{background:#fff1a8;color:var(--ink);font-weight:600;padding:0 2px;border-radius:3px}
-  .lok{max-width:280px}
-  .lok small{color:var(--muted)}
+  .lok{max-width:320px}
   tr.detail td{background:#fbfcfe;padding:14px 18px}
   .detail h4{margin:0 0 6px;font-size:13px}
   .detail ol{margin:0 0 12px;padding-left:20px}
@@ -197,10 +196,7 @@ function filtered() {
   return out;
 }
 const pendHtml = r => r.pend.map(p => st.sel.has(p) ? `<mark>${esc(D.pend[p])}</mark>` : esc(D.pend[p])).join(" · ") || "<i>tidak tercantum</i>";
-function lok(s) {
-  const p = s.split(" | ");
-  return `${esc(p[p.length - 1])}${p.length > 1 ? `<br><small>${esc(p.slice(0, -1).join(" › "))}</small>` : ""}`;
-}
+const lok = s => esc(s);
 function pager(el, page, pages, go) {
   $(el).innerHTML = `<button class="btn" ${page ? "" : "disabled"} data-p="${page - 1}">‹ Sebelumnya</button> <span class="muted">Hal ${page + 1} / ${pages}</span> <button class="btn" ${page < pages - 1 ? "" : "disabled"} data-p="${page + 1}">Berikutnya ›</button>`;
   $(el).querySelectorAll("button").forEach(b => b.onclick = () => { go(+b.dataset.p); window.scrollTo({ top: 0 }); });
@@ -228,7 +224,6 @@ function render() {
     const det = st.open.has(r.i) ? `<tr class="detail"><td colspan="7">
       <h4>Persyaratan Administrasi</h4><ol>${r.syarat.map(s => `<li>${esc(D.syarat[s])}</li>`).join("")}</ol>
       ${D.jobdesc[r.job] ? `<h4>Uraian Tugas</h4><p>${esc(D.jobdesc[r.job])}</p>` : ""}
-      <h4>Lokasi lengkap</h4><p>${esc(r.lokasi)}</p>
       <h4>Event</h4><p>${esc(r.event)}</p></td></tr>` : "";
     return main + det;
   }).join("") : `<tr><td colspan="7" class="empty">Tidak ada formasi yang cocok dengan filter.</td></tr>`;
