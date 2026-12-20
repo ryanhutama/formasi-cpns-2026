@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ambil semua data formasi dari API portal SSCASN, lalu bangun ulang index.html + Excel.
+# Ambil semua data formasi dari API portal SSCASN, lalu bangun ulang index.html, Excel, dan CSV daftar pendidikan.
 # Pemakaian (dari root repo): bash scraper/fetch.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,4 +11,3 @@ for id in $(curl -s "${H[@]}" "$API/event" | python3 -c "import json,sys;print('
   curl -s --compressed -m 300 "${H[@]}" "$API/spf/$id" -o "raw/$id.json"
 done
 python3 scraper/build.py raw . scraper/template.html
-cp formasi_cpns_2026_psikologi_manajemen.html index.html
